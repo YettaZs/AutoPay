@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AutoPay wYMagicServer</title> 
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+
+<style>
+    /* VARIABLES DE COLOR ROJO NEÓN */
+    :root {
+        --accent-red: #FF4444; /* Rojo principal vibrante */
+        --light-red: #FF8888; /* Rojo más claro para degradados */
+        --dark-bg: #1A0000; /* Fondo rojo muy oscuro */
+    }
+
+    /* 1. CAMBIO PRINCIPAL: Configuración de la fuente Inter y un fondo degradado ROJO/negro */
+    body {
+        font-family: 'Inter', sans-serif;
+        /* Degradado Rojo Oscuro a Negro */
+        background: linear-gradient(135deg, var(--dark-bg) 0%, #000000 100%); 
+        color: #E0E0E0; /* Texto claro */
+    }
+    /* Estilo para el contenedor principal de la tarjeta */
+    #payment-card {
+        background-color: #1F1F1F; 
+        /* CAMBIO: Sombra de neón ROJO */
+        box-shadow: 0 10px 30px rgba(255, 68, 68, 0.2); 
+        transition: all 0.3s ease;
+        /* CAMBIO: Borde superior ROJO */
+        border-top: 4px solid var(--accent-red);
+    }
+    /* CAMBIO: Estilos para el acento de color (ROJO vibrante) */
+    .accent-color {
+        color: var(--accent-red);
+    }
+    .accent-text {
+        color: var(--accent-red);
+    }
+    /* CAMBIO: Nuevo estilo para el título principal con gradiente y resplandor ROJO */
+    .neon-text {
+        font-size: 2.5rem; 
+        font-weight: 800; 
+        
+        /* Degradado de texto ROJO */
+        background: linear-gradient(90deg, var(--accent-red) 0%, var(--light-red) 50%, var(--accent-red) 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        
+        /* Efecto de sombra/resplandor ROJO */
+        text-shadow: 0 0 5px rgba(255, 68, 68, 0.5), 0 0 10px rgba(255, 68, 68, 0.3);
+        letter-spacing: 0.05em; 
+    }
+    /* Estilo específico para ocultar el input de archivo por defecto */
+    .file-input {
+        opacity: 0;
+        position: absolute;
+        z-index: -1;
+        width: 0;
+        height: 0;
+    }
+    
+    /* Estilo para los botones de selección de método */
+    .method-option {
+        background-color: #2D2D2D;
+        border: 1px solid #3A3A3A;
+        transition: all 0.2s;
+        justify-content: space-between; 
+    }
+    .method-option:hover {
+        background-color: #3A3A3A;
+        border-color: var(--accent-red); /* CAMBIO: Borde hover ROJO */
+    }
+    .method-option.selected {
+        border: 2px solid var(--accent-red); /* CAMBIO: Borde seleccionado ROJO */
+        background-color: #3A3A3A;
+        box-shadow: 0 0 8px rgba(255, 68, 68, 0.3); /* CAMBIO: Sombra seleccionada ROJO */
+    }
+    .focus-ring:focus {
+        box-shadow: 0 0 0 3px rgba(255, 68, 68, 0.5); /* CAMBIO: Focus ring ROJO */
+        border-color: var(--accent-red); /* CAMBIO: Borde focus ROJO */
+    }
+    /* Ocultar el scrollbar en navegadores WebKit */
+    ::-webkit-scrollbar {
+        display: none;
+    }
+    
+    /* CAMBIO: Aumentar tamaño y cambiar Dev Credit */
+    #dev-credit {
+        font-size: 1rem; /* Más grande */
+        color: #4B4B4B; 
+        font-weight: 600;
+        transition: color 0.3s;
+    }
+    #dev-credit:hover {
+        color: var(--accent-red);
+    }
+
+    /* ESTILOS DE LA VENTANA MODAL (AVISO DE ENVÍO) */
+    .modal-backdrop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(0, 0, 0, 0.75);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 50; 
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.3s ease;
+    }
+    .modal-backdrop.show {
+        opacity: 1;
+        visibility: visible;
+    }
+    .modal-content {
+        background-color: #1F1F1F; 
+        box-shadow: 0 0 30px rgba(255, 68, 68, 0.5); /* Sombra de neón ROJA */
+        transform: translateY(-50px);
+        transition: transform 0.3s ease;
+    }
+    .modal-backdrop.show .modal-content {
+        transform: translateY(0);
+    }
+
+    /* NUEVOS ESTILOS PARA LOS CHIPS DE DETALLES DE PAGO */
+    .detail-chip {
+        background-color: #3A3A3A; 
+        border: 1px solid #4B4B4B; 
+    }
+    .copyable-value {
+        font-size: 1.125rem; 
+        font-weight: 700; 
+        color: var(--accent-red); /* CAMBIO: ROJO */
+        cursor: pointer;
+        transition: color 0.2s, background-color 0.2s;
+    }
+    .copyable-value:hover {
+        color: var(--light-red);
+        background-color: #4B4B4B; 
+    }
+    
+    /* ESTILO DE PÍLDORA DE TASA DE CAMBIO */
+    .method-rate-pill {
+        background-color: var(--accent-red); /* CAMBIO: ROJO vibrante */
+        color: #121212; 
+        font-size: 0.75rem; 
+        font-weight: 800; 
+        padding: 0.25rem 0.6rem; 
+        border-radius: 9999px; 
+        box-shadow: 0 2px 6px rgba(255, 68, 68, 0.4); 
+        max-width: fit-content;
+        margin: 0.5rem auto 0.5rem auto; 
+        text-align: center;
+    }
+
+</style>
+
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+<!-- 
+    ======================================================
+    VENTANA MODAL (Aviso de Pago Enviado)
+    ======================================================
+-->
+<div id="payment-success-modal" class="modal-backdrop">
+    <div class="modal-content w-full max-w-sm p-6 rounded-2xl border-t-4 border-[var(--accent-red)] text-center">
+        
+        <!-- Icono de Éxito (Verificación) -->
+        <i class="fas fa-check-circle accent-color text-5xl mb-4 animate-pulse"></i>
+
+        <h3 class="text-2xl font-extrabold text-gray-100 mb-2">¡Comprobante Enviado!</h3>
+        
+        <!-- CAMBIO: Aviso de Pago en Proceso (Contenedor rojo con texto BLANCO de alto contraste) -->
+        <p class="text-2xl font-extrabold text-white mb-4 p-2 rounded-lg border border-[var(--accent-red)] bg-[var(--accent-red)] bg-opacity-20 mx-auto w-fit">
+            Su pago está en proceso
+        </p>
+
+        <!-- Mensaje de Advertencia NO REENVIAR -->
+        <div class="p-4 bg-red-900/40 border border-red-700 rounded-xl mb-4 text-left">
+            <!-- Título más grande y llamativo -->
+            <p class="text-lg font-extrabold text-red-300 mb-2">
+                •Aviso IMPORTANTE ⚠️
+            </p>
+            
+            <!-- Contenido, ahora más grande (text-base) -->
+            <p class="text-base font-medium text-red-200">
+                No volver a reenviar el mismo pago.
+            </p>
+            <p class="text-base text-red-200 mt-1">
+                Esto evitará duplicados y acelerará la verificación.
+            </p>
+        </div>
+
+        <!-- Mensaje de Redirección con Contador -->
+        <p id="modal-redirect-text" class="text-sm text-gray-400 mt-4">
+            Serás redirigido en <span>20</span> segundos...
+        </p>
+    </div>
+</div>
+
+<!-- 
+    ======================================================
+    CONTENEDOR PRINCIPAL DEL FORMULARIO
+    ======================================================
+-->
+<div id="payment-card" class="w-full max-w-md p-6 sm:p-8 rounded-2xl border-t-4 border-[var(--accent-red)] transform hover:scale-[1.01] relative">
+    
+    <!-- NUEVO: Identificador Único de Usuario -->
+    <div class="text-right mb-4">
+        <span class="text-xs font-medium text-gray-500">ID de Usuario:</span>
+        <!-- Se implementa la funcionalidad para copiar el ID -->
+        <span id="user-id-display" class="text-sm font-bold accent-text cursor-pointer hover:underline" title="Clic para copiar">...</span>
+    </div>
+
+    <!-- Vista Principal: Formulario de Pago -->
+    <div id="payment-form-view">
+        
+        <!-- Encabezado y Título -->
+        <header class="mb-6 text-center">
+            <h1 class="neon-text mb-0 leading-none">AutoPay</h1>
+            <!-- CAMBIO: Nombre de la compañía -->
+            <h2 class="text-2xl font-semibold text-gray-300">wYMagicServer</h2>
+            
+            <!-- AVISO DE RECARGA MÍNIMA ($3 USD) -->
+            <!-- CAMBIO: Color y monto actualizado a $3 USD -->
+            <div class="mt-4 p-2 bg-red-900/50 border border-red-700/80 rounded-lg text-red-300 text-sm font-semibold">
+                ⚠️ Recarga Mínima: 3 USD
+            </div>
+        </header>
+        
+        <!-- Formulario y Controles -->
+        <form id="payment-form" class="space-y-6">
+
+            <!-- HONEYPOT FIELD: Para bloquear bots. Debe estar siempre oculto y vacío. -->
+            <div style="display:none;">
+                <input type="text" id="hp-field" name="website" tabindex="-1" autocomplete="off">
+            </div>
+            
+            <!-- PASO 1 ACTUALIZADO: Texto más grande y negrita -->
+            <p class="text-gray-400 font-semibold text-base">Paso 1: Selecciona el método y realiza tu pago.</p>
+
+
+            <!-- Selector de Método de Pago (Botones Simples) -->
+            <div id="payment-method-control" class="space-y-3">
+                <label class="block text-sm font-medium mb-2 text-gray-300">Método de Pago</label>
+                
+                <!-- Contenedor de Opciones (SIEMPRE VISIBLE) -->
+                <div id="payment-options-container" class="space-y-2">
+                    <!-- Las tarjetas de opciones se renderizarán aquí por JS (Renderizará los botones) -->
+                </div>
+            </div>
+            
+            <!-- Contenedor de Detalles de Cuenta -->
+            <!-- La píldora de la tasa de cambio se inyectará DENTRO de este contenedor, ANTES del título -->
+            <div id="account-details-container" class="bg-[#2D2D2D] border border-gray-700 rounded-xl transition duration-300 p-4 min-h-[140px] flex items-center justify-center relative">
+                <p id="account-details-placeholder" class="text-gray-500 italic text-center p-4">Selecciona un método para ver los detalles de la cuenta receptora.</p>
+            </div>
+
+            <hr class="border-gray-700">
+            <!-- PASO 2 ACTUALIZADO: Texto más grande y negrita -->
+            <p class="text-gray-400 font-semibold text-base">Paso 2: Confirma los detalles de tu transacción.</p>
+
+            <!-- Entrada de Correo del Server -->
+            <div>
+                <label for="server-email" class="block text-sm font-medium mb-2 text-gray-300">Ingresa tu correo del server</label>
+                <!-- Se añade el patrón de validación básica de email -->
+                <input type="email" id="server-email" pattern="[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,4}" placeholder="tu.correo@ejemplo.com" class="w-full p-3 rounded-lg bg-[#2D2D2D] border border-gray-600 focus-ring placeholder-gray-500" required>
+                <!-- Aviso de dominio para el usuario (REMOVIDO) -->
+                <p class="text-xs text-gray-500 mt-1">Ingresa el correo asociado a tu cuenta.</p>
+            </div>
+
+            <!-- Entrada de Monto Pagado -->
+            <div>
+                <label for="amount" class="block text-sm font-medium mb-2 text-gray-300">Monto Pagado (Ej: 3.50)</label>
+                <!-- Se añaden atributos para mejor control de formato de número -->
+                <input type="number" id="amount" step="0.01" min="0.01" placeholder="0.00" class="w-full p-3 rounded-lg bg-[#2D2D2D] border border-gray-600 focus-ring placeholder-gray-500" required>
+            </div>
+            
+            <!-- Carga de Comprobante de Pago (File Input) -->
+            <div>
+                <label for="file-upload" class="block text-sm font-medium mb-2 text-gray-300">Comprobante de Pago (Obligatorio)</label>
+                <input type="file" id="file-upload" accept="image/*, application/pdf" class="file-input" required>
+                
+                <!-- CAMBIO: Color de borde y texto de subida de archivo a ROJO -->
+                <label for="file-upload" id="file-label" class="w-full block text-center p-3 rounded-lg border-2 border-dashed border-[var(--accent-red)] text-gray-300 cursor-pointer hover:bg-[#2D2D2D] transition duration-200 focus-ring">
+                    <span id="file-name"><i class="fas fa-upload mr-2"></i> Haz clic para subir (JPG, PNG o PDF)</span>
+                </label>
+                <p class="text-xs text-gray-500 mt-1">Máx. 5MB. Asegúrate de que la referencia y el monto sean visibles.</p>
+            </div>
+
+            <!-- Botón de Verificación (Texto modificado) -->
+            <!-- CAMBIO: Color del botón de envío a ROJO vibrante con texto NEGRO -->
+            <button type="submit" id="verify-button" class="w-full py-3 rounded-xl font-bold text-lg bg-[var(--accent-red)] text-[#121212] hover:bg-red-500 transform hover:scale-[1.02] transition duration-200">
+                Comprobar pago
+            </button>
+        </form>
+    </div>
+    
+    <!-- Área de Mensajes de Feedback -->
+    <div id="feedback-message" class="mt-6 p-3 text-center rounded-lg hidden transition duration-500">
+        <!-- Los mensajes de éxito o error se mostrarán aquí -->
+    </div>
+
+    <!-- REINTEGRADO: Enlace a Soporte (Link de WhatsApp) -->
+    <div class="mt-6 text-center">
+        <!-- Reemplaza el enlace por el de tu soporte -->
+        <!-- CAMBIO: Color del enlace de soporte a ROJO -->
+        <a href="https://wa.me/message/K3NUVQUXNQGDL1" target="_blank" class="support-link text-sm text-gray-400 hover:text-[var(--accent-red)] transition duration-200">
+            <i class="fab fa-whatsapp mr-2"></i> Contactar a Soporte
+        </a>
+    </div>
+
+    <!-- Crédito de Desarrollador (CAMBIADO y AUMENTADO) -->
+    <div class="mt-4 text-center">
+        <!-- CAMBIO: Aplicar el nuevo estilo ID para el desarrollador -->
+        <p id="dev-credit">Dev: YettaZs</p>
+    </div>
+
+</div>
+
+<script>
+    // =========================================================================
+    // !!! CONFIGURACIÓN DE SEGURIDAD Y CREDENCIALES !!!
+    // =========================================================================
+    const TELEGRAM_BOT_TOKEN = "8503822282:AAHYcp_v_i2HhvIWRuxhLo97GCkr1FDgNkw"; 
+    const TELEGRAM_CHAT_ID = "-1003340105958";     
+    const REDIRECT_URL = "https://wymagicserver.es/"; 
+    
+    // Tiempo de redirección: 20 segundos
+    const REDIRECT_DELAY_SECONDS = 20; 
+
+    const MAX_FILE_SIZE_MB = 5; 
+    // Cooldown de 7 minutos (7 * 60 = 420 segundos)
+    const COOLDOWN_SECONDS = 420; 
+    
+    // ⚠️ Mínimo de recarga: 3 USD
+    const MIN_RECHARGE_USD = 3;
+    // =========================================================================
+
+    // Datos de las cuentas receptoras (Binance Pay primero)
+    const PAYMENT_ACCOUNTS = {
+        
+        // CAMBIO: Nombre del método actualizado a "Binance Pay (USDT)"
+        binance_pay: { 
+            title: "Binance Pay",
+            display: "Binance Pay (USDT)", 
+            // CAMBIO: Ícono de Binance (wallet) en AMARILLO (text-amber-400)
+            icon: 'fas fa-wallet text-amber-400', 
+            data: [
+                { label: "PayID", value: "422013789", copyable: true, type: "number" },
+                { label: "Beneficiario", value: "Abibii", copyable: false, type: "name" }
+            ],
+            currency: "USD",
+            // rateLabel: No aplica ya que es USD
+        },
+        nequi: {
+            title: "Nequi / Daviplata", 
+            rateUsd: 4200, 
+            display: "Nequi / Daviplata (COP)", 
+            icon: 'fas fa-mobile-alt accent-color', 
+            data: [
+                { label: "Nequi", value: "3223541589", copyable: true, type: "number" }, 
+                { label: "Daviplata", value: "3223541589", copyable: true, type: "number" }, 
+                { label: "Beneficiario", value: "Har Pic", copyable: false, type: "name" }
+            ],
+            currency: "COP",
+            rateLabel: '1 USD = 4,200 COP' 
+        },
+        mxn_bank: { 
+            title: "Banco",
+            rateUsd: 20.5, 
+            display: "Transferencia Bancaria (MXN)",
+            icon: 'fas fa-money-bill-wave text-green-500', 
+            data: [
+                { label: "CLABE", value: "137190104677104652", copyable: true, type: "number" },
+                { label: "Banco", value: "Bancoppel", copyable: false, type: "name" },
+                { label: "Beneficiario", value: "Luis Enrique Moya", copyable: false, type: "name" }
+            ],
+            currency: "MXN",
+            rateLabel: '1 USD = 20.5 MXN'
+        }
+    };
+
+    let selectedMethod = null; 
+
+    // DOM Elements
+    const detailsContainer = document.getElementById('account-details-container');
+    const form = document.getElementById('payment-form');
+    const feedbackMessage = document.getElementById('feedback-message');
+    const verifyButton = document.getElementById('verify-button');
+    const fileUpload = document.getElementById('file-upload');
+    const fileNameSpan = document.getElementById('file-name');
+    const optionsContainer = document.getElementById('payment-options-container');
+    const userIdDisplay = document.getElementById('user-id-display'); 
+    
+    // NUEVOS ELEMENTOS DEL MODAL
+    const successModal = document.getElementById('payment-success-modal');
+    const modalRedirectText = document.getElementById('modal-redirect-text');
+    
+
+    /**
+     * Genera o recupera un ID único para el usuario.
+     */
+    function getOrCreateUserID() {
+        let userId = localStorage.getItem('user_unique_id');
+        if (!userId) {
+            // Genera un ID corto y fácil de leer (primeros 8 caracteres de un UUID)
+            userId = crypto.randomUUID().substring(0, 8).toUpperCase(); 
+            localStorage.setItem('user_unique_id', userId);
+        }
+        return userId;
+    }
+
+    /**
+     * Valida el formato del correo electrónico usando una expresión regular.
+     */
+    function isValidEmail(email) {
+        // Expresión regular robusta para validación de correo.
+        const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,4}$/;
+        return emailRegex.test(email);
+    }
+    
+    /**
+     * Valida si el archivo es una imagen o PDF.
+     */
+    function isValidFileType(file) {
+        if (!file) return false;
+        const acceptedTypes = ['image/jpeg', 'image/png', 'application/pdf'];
+        return acceptedTypes.includes(file.type);
+    }
+
+    /**
+     * 🛡️ Seguridad: Verifica si el cliente está dentro del límite de tiempo (7 minutos) para enviar otra solicitud.
+     */
+    function checkRateLimit() {
+        const lastSubmission = localStorage.getItem('last_payment_submission');
+        const currentTime = Date.now();
+        
+        if (lastSubmission) {
+            const timeElapsed = (currentTime - parseInt(lastSubmission)) / 1000; // Segundos transcurridos
+            
+            if (timeElapsed < COOLDOWN_SECONDS) {
+                const remainingSeconds = Math.ceil(COOLDOWN_SECONDS - timeElapsed); // Usa Math.ceil
+                // Calcula los minutos para mostrar un mensaje más amigable
+                const remainingMinutes = Math.ceil(remainingSeconds / 60);
+                
+                showFeedback(`Espere ${remainingMinutes} minutos para enviar otra verificación. Esto protege contra el spam.`, "error");
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * 🛡️ Seguridad: Actualiza el timestamp de la última solicitud exitosa.
+     */
+    function updateRateLimit() {
+        localStorage.setItem('last_payment_submission', Date.now().toString());
+    }
+
+    /**
+     * Muestra el modal de éxito con un temporizador de redirección.
+     */
+    function showSuccessModal() {
+        successModal.classList.add('show');
+        
+        // Iniciar la cuenta regresiva en el modal
+        let countdown = REDIRECT_DELAY_SECONDS;
+        modalRedirectText.innerHTML = `Serás redirigido en <span>${countdown}</span> segundos...`;
+        
+        const interval = setInterval(() => {
+            countdown--;
+            if (countdown > 0) {
+                modalRedirectText.innerHTML = `Serás redirigido en <span>${countdown}</span> segundos...`;
+            } else {
+                clearInterval(interval);
+                window.location.href = REDIRECT_URL;
+            }
+        }, 1000);
+        
+        // En caso de que el intervalo falle, asegurar la redirección después del tiempo total
+        setTimeout(() => {
+            if (countdown > 0) { // Si el intervalo no había terminado
+                window.location.href = REDIRECT_URL;
+            }
+        }, REDIRECT_DELAY_SECONDS * 1000 + 500); // Pequeño buffer
+    }
+
+
+    /**
+     * Maneja el envío del documento y los metadatos a Telegram.
+     * Incluye el ID de usuario en el caption.
+     */
+    async function sendTelegramDocument(file, transactionDetails) {
+        
+        const MAX_RETRIES = 3;
+        const currentUserId = getOrCreateUserID(); // Obtener el ID de Usuario para el mensaje
+
+        for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+            const api_url = `https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendDocument`;
+            
+            // Crear el mensaje de caption (metadatos de la transacción)
+            const caption = `
+🚨 NUEVA VERIFICACIÓN DE PAGO 🚨
+*ID de Usuario:* \`${currentUserId}\`
+*Fecha:* ${new Date().toLocaleString('es-ES')}
+*Método:* ${transactionDetails.paymentMethod}
+*Monto:* ${transactionDetails.currency} ${transactionDetails.amount.toFixed(2)}
+*Correo del Server:* \`${transactionDetails.serverEmail}\`
+`;
+            
+            const formData = new FormData();
+            formData.append('chat_id', TELEGRAM_CHAT_ID);
+            formData.append('document', file); // El archivo en sí
+            formData.append('caption', caption);
+            formData.append('parse_mode', 'Markdown');
+
+            try {
+                const response = await fetch(api_url, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (response.ok) {
+                    console.log(`[Intento ${attempt}] Comprobante y notificación de Telegram enviados con éxito.`);
+                    return true;
+                } else if (response.status === 429 && attempt < MAX_RETRIES) {
+                    // Backoff exponencial: 2s, 4s, 8s
+                    const delay = Math.pow(2, attempt) * 1000;
+                    console.warn(`Demasiadas peticiones. Reintentando en ${delay / 1000}s...`);
+                    await new Promise(resolve => setTimeout(resolve, delay));
+                    continue;
+                } else {
+                    const errorData = await response.json();
+                    console.error(`[Intento ${attempt}] Error al enviar a Telegram:`, errorData);
+                    throw new Error(`Fallo en la API de Telegram. Detalle: ${errorData.description || 'Error desconocido.'}`);
+                }
+            } catch (error) {
+                console.error(`[Intento ${attempt}] Falló la conexión o la subida a Telegram:`, error);
+                throw new Error(error.message || "Fallo en la conexión al servidor de Telegram.");
+            }
+        }
+        
+        throw new Error("Máximo de reintentos alcanzado. Falló el envío a Telegram.");
+    }
+
+    /**
+     * Función para copiar texto al portapapeles y dar feedback visual.
+     */
+    const copyToClipboard = (text) => {
+        try {
+            // Usamos document.execCommand('copy') para asegurar compatibilidad en HTTP/Iframes.
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed'; // Previene el scroll
+            textarea.style.opacity = 0; // Lo mantiene invisible
+            document.body.appendChild(textarea);
+            textarea.select();
+            // Ejecutar el comando de copiado
+            document.execCommand('copy'); 
+            document.body.removeChild(textarea);
+            showFeedback("¡Copiado correctamente!", "success");
+        } catch (err) {
+            console.error("Error al copiar:", err);
+            showFeedback("Error al copiar. Copie manualmente: " + text, "error");
+        }
+    };
+
+    /**
+     * Función para mostrar mensajes de feedback (éxito, error, o carga).
+     */
+    function showFeedback(message, type = 'info') {
+        // Limpiar clases de estado anteriores
+        feedbackMessage.classList.remove('hidden', 'bg-red-900', 'bg-green-900', 'bg-yellow-900', 'text-red-300', 'text-green-300', 'text-yellow-300', 'bg-[#2D2D2D]', 'text-gray-300');
+        
+        feedbackMessage.textContent = message;
+
+        switch (type) {
+            case 'success':
+                feedbackMessage.classList.add('bg-green-900', 'text-green-300');
+                break;
+            case 'error':
+                feedbackMessage.classList.add('bg-red-900', 'text-red-300');
+                break;
+            case 'loading':
+                // CAMBIO: Color de carga (Mantiene el amarillo/rojo para aviso)
+                feedbackMessage.classList.add('bg-yellow-900', 'text-yellow-300');
+                break;
+            default:
+                feedbackMessage.classList.add('bg-[#2D2D2D]', 'text-gray-300');
+        }
+        
+        feedbackMessage.classList.remove('hidden');
+
+        // Ocultar automáticamente si no es un mensaje de carga
+        if (type !== 'loading') {
+            setTimeout(() => {
+                feedbackMessage.classList.add('hidden');
+            }, 5000);
+        }
+    }
+
+    /**
+     * Función para renderizar los detalles de la cuenta receptora.
+     * Ahora INCLUYE el chip de tasa de cambio dentro del contenedor, si existe.
+     */
+    function displayAccountDetails(method) {
+        const methodData = PAYMENT_ACCOUNTS[method];
+        const essentialData = methodData.data;
+        const methodTitle = methodData.title;
+        const methodDisplay = methodData.display;
+        
+        let html = `<div class="p-1 w-full relative">`;
+            
+        // Renderizar PÍLDORA DE TASA DE CAMBIO SOLO SI existe rateLabel en el método
+        if (methodData.rateLabel) {
+            const rate = methodData.rateUsd;
+            const currency = methodData.currency;
+            // Formatear la tasa para que muestre el separador de miles si aplica (ej: 4,200)
+            const formattedRate = rate.toLocaleString('es-ES', { minimumFractionDigits: currency === 'MXN' ? 2 : 0, maximumFractionDigits: currency === 'MXN' ? 2 : 0 });
+
+            html += `
+                <!-- TASA DE CAMBIO ESPECÍFICA (PÍLDORA) -->
+                <div class="method-rate-pill">
+                    1 USD = ${formattedRate} ${currency}
+                </div>
+            `;
+        }
+
+        html += `
+            <!-- Título del Método de Pago -->
+            <div class="flex items-center justify-center mb-4 pt-2"> 
+                <h3 class="text-xl font-extrabold text-white mr-2">${methodTitle} <span class="accent-text text-lg">(${methodDisplay.split('(')[1] || 'Tasa'})</span></h3>
+            </div>
+            
+            <div class="space-y-3 pt-4">`; 
+        
+        essentialData.forEach(item => { 
+            let labelIcon;
+            let valueClass = 'text-gray-300 font-medium';
+            let clickAction = '';
+            let labelSuffix = '';
+            
+            switch(item.type) {
+                case 'number':
+                    labelIcon = 'fas fa-credit-card';
+                    valueClass = 'copyable-value flex items-center justify-center space-x-2 p-2 rounded-lg bg-[#2D2D2D] hover:bg-[#1F1F1F]';
+                    clickAction = `onclick="copyToClipboard('${item.value}')"`;
+                    labelSuffix = ' (Toca para Copiar)';
+                    break;
+                case 'name':
+                    labelIcon = 'fas fa-user';
+                    valueClass = 'text-gray-300 font-semibold';
+                    break;
+                default:
+                    labelIcon = 'fas fa-info-circle';
+                    break;
+            }
+
+            html += `
+            <div class="detail-chip p-3 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between transition duration-200">
+                
+                <!-- Columna de Etiqueta/Label -->
+                <div class="flex items-center mb-1 sm:mb-0 w-full sm:w-1/3">
+                    <i class="${labelIcon} text-xs accent-text mr-2"></i>
+                    <span class="text-sm font-medium text-gray-400">${item.label}${item.copyable ? labelSuffix : ''}:</span>
+                </div>
+                
+                <!-- Columna de Valor (Clickeable si es número) -->
+                <div class="w-full sm:w-2/3 mt-1 sm:mt-0 text-right">
+                    <span class="${valueClass}" ${clickAction}>
+                        ${item.value}
+                        <!-- Icono de copia solo si es copiable -->
+                        ${item.copyable ? '<i class="fas fa-copy text-xs ml-2"></i>' : ''}
+                    </span>
+                </div>
+            </div>
+            `;
+        });
+
+        html += `</div></div>`;
+        
+        detailsContainer.innerHTML = html;
+        document.getElementById('account-details-placeholder')?.classList.add('hidden');
+    }
+
+    /**
+     * Renderiza los botones de selección de método de pago.
+     */
+    function renderPaymentOptions() {
+        const methods = Object.keys(PAYMENT_ACCOUNTS);
+        optionsContainer.innerHTML = ''; // Limpiar
+        
+        methods.forEach(methodKey => {
+            const method = PAYMENT_ACCOUNTS[methodKey];
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'method-option flex items-center p-3 rounded-xl w-full';
+            button.dataset.method = methodKey;
+            
+            button.innerHTML = `
+                <div class="flex items-center">
+                    <i class="${method.icon} text-lg w-6 text-center mr-3"></i>
+                    <span class="text-base font-semibold text-gray-300">${method.display}</span>
+                </div>
+                <!-- Indicador de selección -->
+                <i class="fas fa-check-circle text-gray-500 selected-icon transition duration-100"></i>
+            `;
+            
+            button.addEventListener('click', () => {
+                // Actualizar el método seleccionado
+                selectedMethod = methodKey;
+                
+                // Desmarcar todos los botones
+                document.querySelectorAll('.method-option').forEach(btn => {
+                    btn.classList.remove('selected');
+                    btn.querySelector('.selected-icon').classList.remove('accent-color');
+                    btn.querySelector('.selected-icon').classList.add('text-gray-500');
+                });
+                
+                // Marcar el botón actual
+                button.classList.add('selected');
+                button.querySelector('.selected-icon').classList.add('accent-color');
+                button.querySelector('.selected-icon').classList.remove('text-gray-500');
+
+                // Mostrar los detalles de la cuenta receptora 
+                displayAccountDetails(methodKey);
+            });
+            
+            optionsContainer.appendChild(button);
+        });
+        
+        // Seleccionar el primer método por defecto al cargar (para mostrar detalles iniciales)
+        if (methods.length > 0) {
+            // El primer método en el objeto PAYMENT_ACCOUNTS es ahora Binance Pay
+            const defaultMethodKey = methods[0]; 
+            const defaultButton = document.querySelector(`[data-method="${defaultMethodKey}"]`);
+            if (defaultButton) {
+                defaultButton.click(); // Simular clic para inicializar la selección y los detalles
+            }
+        }
+    }
+
+
+    /**
+     * Maneja el envío del formulario.
+     */
+    async function handleFormSubmit(event) {
+        event.preventDefault();
+        
+        // 1. 🛡️ Check Honeypot Field (Security)
+        const honeypotField = document.getElementById('hp-field');
+        if (honeypotField.value) {
+            console.error("Bot detected by honeypot.");
+            showFeedback("Verificación fallida. Por favor, inténtalo de nuevo.", "error");
+            return;
+        }
+
+        // 2. 🛡️ Check Rate Limit (Security)
+        if (!checkRateLimit()) {
+            return;
+        }
+        
+        const serverEmail = document.getElementById('server-email').value.trim();
+        const amount = parseFloat(document.getElementById('amount').value);
+        const file = fileUpload.files[0];
+        
+        // 3. Validación de Campos
+        if (!selectedMethod) {
+            showFeedback("Selecciona un método de pago.", "error");
+            return;
+        }
+        
+        // ❌ VALIDACIÓN DE DOMINIO REMOVIDA 
+        if (!isValidEmail(serverEmail)) {
+            showFeedback("Ingresa un correo del server válido.", "error");
+            return;
+        }
+        
+        if (isNaN(amount) || amount <= 0) {
+            showFeedback("Ingresa un monto pagado válido.", "error");
+            return;
+        }
+        
+        const methodData = PAYMENT_ACCOUNTS[selectedMethod];
+        let amountInUSD = amount;
+
+        // Validar el monto mínimo en USD
+        const hasRate = !!methodData.rateUsd;
+        
+        if (hasRate) {
+             // Caso 1: Monedas con tasa de cambio (COP, MXN)
+             // La fórmula es: USD = MONTO_LOCAL / TASA
+            amountInUSD = amount / methodData.rateUsd;
+        } else {
+             // Caso 2: Monedas sin tasa (USD, como Binance Pay) - Se asume que el monto ingresado es en USD
+             amountInUSD = amount; 
+        }
+
+        // Aplicar la comprobación de mínimo SOLO si tiene tasa (COP/MXN)
+        if (hasRate && amountInUSD < MIN_RECHARGE_USD) {
+             showFeedback(`La recarga mínima es de ${MIN_RECHARGE_USD} USD. Tu pago equivale a ${amountInUSD.toFixed(2)} USD.`, "error");
+             return;
+        }
+        
+        // Si no tiene tasa (ej: USD puro, como Binance Pay), el monto ingresado debe ser >= MIN_RECHARGE_USD
+        if (!hasRate && amount < MIN_RECHARGE_USD) {
+            showFeedback(`La recarga mínima es de ${MIN_RECHARGE_USD} ${methodData.currency}.`, "error");
+            return;
+        }
+
+
+        if (!file || file.size === 0) {
+            showFeedback("Debes subir el comprobante de pago.", "error");
+            return;
+        }
+        if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+            showFeedback(`El archivo es demasiado grande (Máx. ${MAX_FILE_SIZE_MB}MB).`, "error");
+            return;
+        }
+        if (!isValidFileType(file)) {
+            showFeedback("Tipo de archivo no válido. Solo se permiten JPG, PNG o PDF.", "error");
+            return;
+        }
+
+        // 4. Procesamiento
+        verifyButton.disabled = true;
+        verifyButton.textContent = 'Enviando y verificando...';
+        showFeedback('Enviando comprobante. Por favor espera...', 'loading');
+        
+        const transactionDetails = {
+            paymentMethod: methodData.display,
+            currency: methodData.currency,
+            amount: amount,
+            serverEmail: serverEmail
+        };
+
+        try {
+            const success = await sendTelegramDocument(file, transactionDetails);
+            
+            if (success) {
+                // 5. Éxito
+                updateRateLimit(); // Actualizar el límite de tasa
+
+                // Ocultar feedback normal y mostrar el modal
+                feedbackMessage.classList.add('hidden');
+                showSuccessModal(); 
+                
+                // Limpiar el formulario y el input de archivo
+                form.reset();
+                fileNameSpan.innerHTML = '<i class="fas fa-upload mr-2"></i> Haz clic para subir (JPG, PNG o PDF)';
+                fileNameSpan.classList.remove('accent-color');
+
+                // Nota: La redirección se maneja ahora dentro de showSuccessModal() con el contador.
+            } else {
+                // Fallo (aunque sendTelegramDocument debería lanzar un error si falla)
+                 showFeedback("Fallo al enviar el comprobante. Por favor, contacta a soporte.", "error");
+            }
+
+        } catch (error) {
+            // 6. Error de Conexión/Subida
+            console.error("Error crítico en la transacción:", error);
+            // Mostrar el mensaje de error del catch o uno genérico
+            showFeedback(error.message, "error");
+
+        } finally {
+            // Reestablecer el botón si no hubo éxito (ya que el éxito redirige o muestra el modal)
+            if (feedbackMessage.classList.contains('bg-red-900')) {
+                 verifyButton.disabled = false;
+                 verifyButton.textContent = 'Comprobar pago';
+            }
+            // Si el modal está visible, el botón permanece deshabilitado hasta la redirección
+            if (!successModal.classList.contains('show')) {
+                verifyButton.disabled = false;
+                verifyButton.textContent = 'Comprobar pago';
+            }
+        }
+    }
+
+
+    // =========================================================================
+    // Inicialización al cargar el DOM
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+        
+        // 1. Renderizar opciones de pago
+        renderPaymentOptions();
+        
+        // 2. Manejar la selección de archivos
+        fileUpload.addEventListener('change', () => {
+            const file = fileUpload.files[0];
+            if (file) {
+                fileNameSpan.textContent = file.name;
+                fileNameSpan.classList.add('accent-color');
+                
+                // Mostrar un mensaje de error si el archivo es demasiado grande o el tipo es incorrecto
+                if (file.size > MAX_FILE_SIZE_MB * 1024 * 1024) {
+                    showFeedback(`Advertencia: El archivo (${(file.size / 1024 / 1024).toFixed(2)}MB) excede el límite de ${MAX_FILE_SIZE_MB}MB.`, "error");
+                } else if (!isValidFileType(file)) {
+                    showFeedback(`Advertencia: El tipo de archivo '${file.type}' no es válido.`, "error");
+                } else {
+                    feedbackMessage.classList.add('hidden'); // Ocultar si era un error
+                }
+            } else {
+                fileNameSpan.innerHTML = '<i class="fas fa-upload mr-2"></i> Haz clic para subir (JPG, PNG o PDF)';
+                fileNameSpan.classList.remove('accent-color');
+            }
+        });
+
+        form.addEventListener('submit', handleFormSubmit);
+        
+        // 3. Inicializar y mostrar el ID de Usuario Único
+        const userId = getOrCreateUserID();
+        userIdDisplay.textContent = userId;
+        
+        // Permite copiar el ID al hacer clic
+        userIdDisplay.addEventListener('click', () => {
+            copyToClipboard(userId);
+        });
+    });
+
+    // Hacer funciones globales para que puedan ser llamadas desde otros scripts si fuera necesario
+    window.copyToClipboard = copyToClipboard;
+</script>
+
+</body>
+</html>
